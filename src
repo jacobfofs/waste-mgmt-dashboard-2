@@ -1,0 +1,335 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { useState, useEffect } from "react";
+import Image from "next/image";
+
+// Regional drill-down with Equinix IBX data centers (Only AMER)
+const amerData = [
+  { city: "New York", site: "NY1", landfill: 1200, recycled: 800 },
+  { city: "New York", site: "NY5", landfill: 950, recycled: 700 },
+  { city: "Dallas", site: "DA1", landfill: 900, recycled: 700 },
+  { city: "Chicago", site: "CH2", landfill: 1100, recycled: 820 },
+  { city: "Silicon Valley", site: "SV1", landfill: 700, recycled: 950 },
+];
+
+// Example trend data for AMER sustainability reporting
+const amerTrendData = [
+  { year: "2020", landfill: 3200, recycled: 2000 },
+  { year: "2021", landfill: 3000, recycled: 2500 },
+  { year: "2022", landfill: 2700, recycled: 3100 },
+  { year: "2023", landfill: 2300, recycled: 3600 },
+  { year: "2024", landfill: 2000, recycled: 4000 },
+];
+
+// Forecast data (next 3–5 years projection)
+const forecastData = [
+  { year: "2025", landfill: 1800, recycled: 4300 },
+  { year: "2026", landfill: 1600, recycled: 4600 },
+  { year: "2027", landfill: 1400, recycled: 4900 },
+  { year: "2028", landfill: 1200, recycled: 5200 },
+];
+
+const monthlyData = [
+  { name: "Jan", landfill: 400, recycled: 240 },
+  { name: "Feb", landfill: 300, recycled: 139 },
+  { name: "Mar", landfill: 200, recycled: 980 },
+  { name: "Apr", landfill: 278, recycled: 390 },
+];
+
+export default function WasteDashboard() {
+  const [selectedCity, setSelectedCity] = useState("New York");
+  const [alerts, setAlerts] = useState<string[]>([]);
+  const [rootCauses, setRootCauses] = useState<string[]>([]);
+  const [wasteEntries, setWasteEntries] = useState<any[]>([]);
+  const [wasteForm, setWasteForm] = useState({ type: "", quantity: "", vendor: "" });
+
+  const cities = [...new Set(amerData.map((site) => site.city))];
+
+  // AI-driven anomaly detection (mock logic)
+  useEffect(() => {
+    const anomalies: string[] = [];
+    const causes: string[] = [];
+
+    amerData.forEach((site) => {
+      if (site.landfill > 1000) {
+        anomalies.push(`🚨 Anomaly detected: ${site.city} ${site.site} reported unusually high landfill waste (${site.landfill} kg)`);
+        causes.push(`🔎 Possible causes for ${site.city} ${site.site}: Vendor collection delays, seasonal increase in waste, or reporting backlog.`);
+      }
+    });
+
+    setAlerts(anomalies);
+    setRootCauses(causes);
+  }, []);
+
+  const filteredSites = amerData.filter((site) => site.city === selectedCity);
+
+  // Calculate totals dynamically (AMER level)
+  const totalRecycled = amerData.reduce((sum, site) => sum + site.recycled, 0);
+  const totalLandfill = amerData.reduce((sum, site) => sum + site.landfill, 0);
+  const totalWaste = totalRecycled + totalLandfill;
+
+  // Conversion factors (example multipliers per kg recycled)
+  const factors = {
+    trees: 0.08,
+    oil: 0.45,
+    water: 1.8,
+    landfill: 0.05,
+  };
+
+  // Resources saved dynamically for AMER
+  const resourcesSaved = {
+    trees: Math.round(totalRecycled * factors.trees),
+    oil: Math.round(totalRecycled * factors.oil),
+    water: Math.round(totalRecycled * factors.water),
+    landfill: Math.round(totalRecycled * factors.landfill),
+  };
+
+  // Resources saved dynamically for selected city
+  const cityRecycled = filteredSites.reduce((sum, site) => sum + site.recycled, 0);
+  const cityResourcesSaved = {
+    trees: Math.round(cityRecycled * factors.trees),
+    oil: Math.round(cityRecycled * factors.oil),
+    water: Math.round(cityRecycled * factors.water),
+    landfill: Math.round(cityRecycled * factors.landfill),
+  };
+
+  // Handle waste entry submission
+  const handleSubmitEntry = () => {
+    if (!wasteForm.type || !wasteForm.quantity || !wasteForm.vendor) return;
+    setWasteEntries([...wasteEntries, { ...wasteForm, id: Date.now() }]);
+    setWasteForm({ type: "", quantity: "", vendor: "" });
+  };
+
+  return (
+    <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Data Entry for Operational Workflow */}
+      <Card className="col-span-1 lg:col-span-1">
+        <CardHeader>
+          <CardTitle>Log Waste</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Select onValueChange={(val) => setWasteForm({ ...wasteForm, type: val })} value={wasteForm.type}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select waste type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="cardboard">Cardboard</SelectItem>
+              <SelectItem value="mixed-paper">Mixed Paper</SelectItem>
+              <SelectItem value="shredding">Shredding</SelectItem>
+              <SelectItem value="plastic">Plastic</SelectItem>
+              <SelectItem value="metal">Metal</SelectItem>
+              <SelectItem value="glass">Glass</SelectItem>
+              <SelectItem value="organics">Organics</SelectItem>
+              <SelectItem value="bulbs">Bulbs & Ballasts</SelectItem>
+              <SelectItem value="batteries">Batteries</SelectItem>
+              <SelectItem value="copper">Copper</SelectItem>
+              <SelectItem value="tonners">Tonners</SelectItem>
+              <SelectItem value="scrap-metal">Scrap Metal</SelectItem>
+              <SelectItem value="construction">Construction & Demolition</SelectItem>
+              <SelectItem value="wood-skids">Wood Skids</SelectItem>
+              <SelectItem value="hazardous">Hazardous</SelectItem>
+              <SelectItem value="recyclable">Recyclable</SelectItem>
+              <SelectItem value="general">General</SelectItem>
+              <SelectItem value="ewaste">E-Waste</SelectItem>
+            </SelectContent>
+          </Select>
+          <Input type="number" placeholder="Quantity (kg)" value={wasteForm.quantity} onChange={(e) => setWasteForm({ ...wasteForm, quantity: e.target.value })} />
+          <Input type="text" placeholder="Disposal Vendor" value={wasteForm.vendor} onChange={(e) => setWasteForm({ ...wasteForm, vendor: e.target.value })} />
+          <Button className="w-full" onClick={handleSubmitEntry}>Submit Entry</Button>
+          <div className="text-sm text-gray-500">⏰ Reminder: Weekly waste log due Friday</div>
+
+          {wasteEntries.length > 0 && (
+            <div className="mt-4">
+              <h4 className="font-semibold">Submitted Entries</h4>
+              <ul className="text-sm space-y-1 mt-2">
+                {wasteEntries.map((entry) => (
+                  <li key={entry.id}>
+                    • {entry.type} — {entry.quantity} kg (Vendor: {entry.vendor})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Dashboard Widgets - Audit & Overview */}
+      <Card className="col-span-2">
+        <CardHeader className="flex justify-between items-center">
+          <CardTitle>Waste Overview</CardTitle>
+          <Button variant="outline" size="sm">Export Report (PDF/CSV)</Button>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={monthlyData}>
+              <XAxis dataKey="name" />
+              <YAxis />
+              <Tooltip />
+              <Bar dataKey="landfill" stackId="a" fill="#8884d8" />
+              <Bar dataKey="recycled" stackId="a" fill="#82ca9d" />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Compliance Status for Audits */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Compliance Status</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2">
+            <li>✔ Monthly report submitted</li>
+            <li>✔ Audit-ready documents uploaded</li>
+            <li>⚠ Awaiting vendor certificate</li>
+            <li>📅 Next ISO audit: 15 Sept</li>
+          </ul>
+          <Button variant="secondary" className="mt-4 w-full">Generate ISO Report</Button>
+        </CardContent>
+      </Card>
+
+      {/* Key Metrics - Operational + Strategic */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Key Metrics</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p>Total Waste (YTD): {totalWaste} kg</p>
+          <p>Recycled: {Math.round((totalRecycled / totalWaste) * 100)}%</p>
+          <p>Hazardous: 5%</p>
+          <p>Carbon Offset Equivalent: {resourcesSaved.trees} trees</p>
+        </CardContent>
+      </Card>
+
+      {/* Resources Saved Section */}
+      <Card className="col-span-3">
+        <CardHeader>
+          <CardTitle>Resources Saved — AMER vs Selected City</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          <div>
+            <Image src="/images/trees.png" alt="Trees" width={60} height={60} className="mx-auto" />
+            <p className="font-semibold mt-2">Trees Saved (AMER)</p>
+            <p>{resourcesSaved.trees}</p>
+            <p className="text-sm text-gray-500">{selectedCity}: {cityResourcesSaved.trees}</p>
+          </div>
+          <div>
+            <Image src="/images/oil.png" alt="Oil" width={60} height={60} className="mx-auto" />
+            <p className="font-semibold mt-2">Oil Saved (L)</p>
+            <p>{resourcesSaved.oil}</p>
+            <p className="text-sm text-gray-500">{selectedCity}: {cityResourcesSaved.oil}</p>
+          </div>
+          <div>
+            <Image src="/images/water.png" alt="Water" width={60} height={60} className="mx-auto" />
+            <p className="font-semibold mt-2">Water Saved (L)</p>
+            <p>{resourcesSaved.water}</p>
+            <p className="text-sm text-gray-500">{selectedCity}: {cityResourcesSaved.water}</p>
+          </div>
+          <div>
+            <Image src="/images/landfill.png" alt="Landfill Space" width={60} height={60} className="mx-auto" />
+            <p className="font-semibold mt-2">Landfill Space Saved (m³)</p>
+            <p>{resourcesSaved.landfill}</p>
+            <p className="text-sm text-gray-500">{selectedCity}: {cityResourcesSaved.landfill}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Task List for Site Teams */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Operational Tasks</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2">
+            <li>☑ Submit weekly waste entry</li>
+            <li>☐ Upload vendor disposal certificate</li>
+            <li>☐ Review pending anomalies report</li>
+          </ul>
+        </CardContent>
+      </Card>
+
+      {/* Anomaly Detection Alerts */}
+      {alerts.length > 0 && (
+        <Card className="col-span-3 border-red-500">
+          <CardHeader>
+            <CardTitle>AI-Driven Anomaly Alerts</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2 text-red-600">
+              {alerts.map((alert, index) => (
+                <li key={index}>{alert}</li>
+              ))}
+            </ul>
+            {rootCauses.length > 0 && (
+              <div className="mt-4">
+                <h4 className="font-semibold">Root Cause Analysis Suggestions:</h4>
+                <ul className="space-y-1 text-gray-700">
+                  {rootCauses.map((cause, index) => (
+                    <li key={index}>{cause}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* City & Site-Level Drill-Down */}
+      <Card className="col-span-3">
+        <CardHeader className="flex justify-between items-center">
+          <CardTitle>AMER City & Site-Level Waste Comparison</CardTitle>
+          <div className="flex gap-2">
+            <Select onValueChange={setSelectedCity} value={selectedCity}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select City" />
+              </SelectTrigger>
+              <SelectContent>
+                {cities.map((city) => (
+                  <SelectItem key={city} value={city}>{city}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm">Download City Report</Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={400}>
+            <BarChart data={filteredSites}>
+              <XAxis dataKey="site" />
+              <YAxis />
+              <Tooltip />
+              <Bar dataKey="landfill" fill="#ff7f7f" />
+              <Bar dataKey="recycled" fill="#4caf50" />
+            </BarChart>
+          </ResponsiveContainer>
+          <div className="text-sm text-gray-500 mt-2">Currently viewing <b>{selectedCity}</b> — drill-down to all Equinix IBX sites in this metro.</div>
+        </CardContent>
+      </Card>
+
+      {/* AMER Trend Analysis for Sustainability Reporting */}
+      <Card className="col-span-3">
+        <CardHeader className="flex justify-between items-center">
+          <CardTitle>AMER Sustainability Trends (Year-over-Year)</CardTitle>
+          <Button variant="outline" size="sm">Download AMER Trend Analysis</Button>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={400}>
+            <LineChart data={amerTrendData}>
+              <XAxis dataKey="year" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="landfill" stroke="#e53935" strokeWidth={2} />
+              <Line type="monotone" dataKey="recycled" stroke="#43a047" strokeWidth={2} />
+            </LineChart>
+          </ResponsiveContainer>
+          <div className="text-sm text-gray-500 mt-2">Showing AMER landfill reduction and recycling growth over time — aligned with executive and ESG reporting.</div>
+        </CardContent>
+      </Card>
+
+      {/* Forecast Projection for Sustainability Targets */}
+      <Card className="col-span-3">
+        <CardHeader className="flex justify-between items
